@@ -1,0 +1,2234 @@
+; ===================================================================
+;                           MASTER HMI CODE
+; ===================================================================
+
+.INCLUDE "M32DEF.INC"
+
+.DSEG
+Z1_TEMP:      .BYTE 2
+Z1_HUM:       .BYTE 2
+Z1_CURR:      .BYTE 2
+Z1_STAT:      .BYTE 1
+Z1_ONLINE:    .BYTE 1
+
+Z2_TEMP:      .BYTE 2
+Z2_HUM:       .BYTE 2
+Z2_CURR:      .BYTE 2
+Z2_STAT:      .BYTE 1
+Z2_ONLINE:    .BYTE 1
+
+Z3_TEMP:      .BYTE 2
+Z3_HUM:       .BYTE 2
+Z3_CURR:      .BYTE 2
+Z3_STAT:      .BYTE 1
+Z3_ONLINE:    .BYTE 1
+
+Z4_TEMP:      .BYTE 2
+Z4_HUM:       .BYTE 2
+Z4_CURR:      .BYTE 2
+Z4_STAT:      .BYTE 1
+Z4_ONLINE:    .BYTE 1
+
+RX_BUF:       .BYTE 15         ; 15-BYTE MODBUS RTU RESPONSE BUFFER
+
+SEL_ZONE_CHR: .BYTE 1
+SEL_TEMP:     .BYTE 2
+SEL_HUM:      .BYTE 2
+SEL_CURR:     .BYTE 2
+SEL_STAT:     .BYTE 1
+SEL_ONLINE:   .BYTE 1
+TOT_CURR:     .BYTE 2          ; SUM OF ONLINE ZONE CURRENTS (0.1A UNITS)
+
+PAGE_MODE:    .BYTE 1          ; 0 = OVERVIEW, 1..4 = ZONE 1..4, 5 = EFFICIENCY
+PAGE_DIRTY:   .BYTE 1
+BTN_LOCK:     .BYTE 1
+BLINK_STATE:  .BYTE 1
+ESTOP_LAST:   .BYTE 1          ; TRACKS E-STOP TRANSITIONS FOR BROADCAST
+
+.CSEG
+.ORG 0X0000
+    JMP RESET
+
+.ORG 0X0004                    ; INT1 (PD3 = PAGE TOGGLE)
+    JMP INT1_PAGE_ISR
+
+.ORG 0X000E                    ; TIMER1 COMPARE MATCH (1.000S BLINK)
+    JMP TIMER1_COMPA_ISR
+
+.ORG 0X002A
+RESET:
+    CLI
+    LDI  R16, HIGH(RAMEND)
+    OUT  SPH, R16
+    LDI  R16, LOW(RAMEND)
+    OUT  SPL, R16
+
+    IN   R16, MCUCSR
+    ORI  R16, (1<<JTD)
+    OUT  MCUCSR, R16
+    OUT  MCUCSR, R16
+
+    LDI  R16, 0XFF
+    OUT  DDRA, R16
+    CLR  R16
+    OUT  PORTA, R16
+
+    LDI  R16, 0X3F
+    OUT  DDRB, R16
+    SBI  PORTB, 0
+
+    LDI  R16, 0X07
+    OUT  DDRC, R16
+    CLR  R16
+    OUT  PORTC, R16
+
+    LDI  R16, (1<<PD2)
+    OUT  DDRD, R16
+    LDI  R16, (1<<PD0)|(1<<PD3)|(1<<PD4)
+    OUT  PORTD, R16
+
+    ; INT1 ON PD3 FALLING EDGE
+    LDI  R16, (1<<ISC11)
+    OUT  MCUCR, R16
+    LDI  R16, (1<<INT1)
+    OUT  GICR, R16
+
+    ; TIMER1 CTC: 1.000S AT 7.3728 MHZ (USE 7811 FOR 8 MHZ)
+    LDI  R16, HIGH(7199)
+    OUT  OCR1AH, R16
+    LDI  R16, LOW(7199)
+    OUT  OCR1AL, R16
+    LDI  R16, (1<<WGM12)|(1<<CS12)|(1<<CS10)
+    OUT  TCCR1B, R16
+    LDI  R16, (1<<OCIE1A)
+    OUT  TIMSK, R16
+
+    ; USART: 9600 BAUD RATE, 8N1 @ 7.3728 MHZ (USE UBRR = 51 FOR 8 MHZ)
+    LDI  R16, 47
+    OUT  UBRRL, R16
+    CLR  R16
+    OUT  UBRRH, R16
+    LDI  R16, (1<<RXEN)|(1<<TXEN)
+    OUT  UCSRB, R16
+    LDI  R16, (1<<URSEL)|(1<<UCSZ1)|(1<<UCSZ0)
+    OUT  UCSRC, R16
+
+    ; INITIALIZE SRAM & LCD (WAIT 160 MS SO ALL 4 SLAVES FINISH BOOT DHT22 READ)
+    CLR  R16
+    STS  Z1_ONLINE, R16
+    STS  Z2_ONLINE, R16
+    STS  Z3_ONLINE, R16
+    STS  Z4_ONLINE, R16
+    STS  Z1_STAT, R16
+    STS  Z2_STAT, R16
+    STS  Z3_STAT, R16
+    STS  Z4_STAT, R16
+    STS  PAGE_MODE, R16
+    STS  PAGE_DIRTY, R16
+    STS  BTN_LOCK, R16
+    STS  BLINK_STATE, R16
+    LDI  R16, (1<<PD4)
+    STS  ESTOP_LAST, R16
+
+    CALL LCD_INIT_8BIT
+    LDI  R16, 100
+    CALL DELAY_MS
+
+    ; ENABLE WATCHDOG TIMER (~2.1S)
+    WDR
+    LDI  R16, (1<<WDE)|(1<<WDP2)|(1<<WDP1)|(1<<WDP0)
+    OUT  WDTCR, R16
+
+    SEI
+
+; -------------------------------------------------------------------
+;                           MAIN LOOP
+; -------------------------------------------------------------------
+MAIN:
+    WDR
+    CALL CHECK_PAGE_BUTTON
+    CALL CHECK_ESTOP_STATE
+    SBIS PIND, 4               ; SKIP NORMAL POLLING WHILE E-STOP IS PRESSED
+    JMP  MAIN_UPDATE_UI
+    CALL POLL_ALL_ZONES
+MAIN_UPDATE_UI:
+    CALL UPDATE_LCD_DISPLAY
+    CALL UPDATE_MASTER_LEDS
+    LDI  R16, 20
+    CALL DELAY_MS
+    JMP  MAIN
+
+; -------------------------------------------------------------------
+;   20X4 LCD PAGE TOGGLE BUTTON (PD3 / INT1 - LOCKED DURING E-STOP)
+; -------------------------------------------------------------------
+INT1_PAGE_ISR:
+    PUSH R16
+    IN   R16, SREG
+    PUSH R16
+
+    SBIS PIND, 4               ; IGNORE PAGE BUTTON WHEN E-STOP (PD4=0) IS ACTIVE
+    RJMP INT1_EXIT
+
+    LDS  R16, BTN_LOCK
+    TST  R16
+    BRNE INT1_EXIT
+
+    LDI  R16, 1
+    STS  BTN_LOCK, R16
+    STS  PAGE_DIRTY, R16
+
+    LDS  R16, PAGE_MODE
+    INC  R16
+    CPI  R16, 6                ; 0 = OVERVIEW, 1..4 = ZONES, 5 = EFFICIENCY
+    BRLO INT1_SAVE
+    CLR  R16
+INT1_SAVE:
+    STS  PAGE_MODE, R16
+
+INT1_EXIT:
+    POP  R16
+    OUT  SREG, R16
+    POP  R16
+    RETI
+
+CHECK_PAGE_BUTTON:
+    IN   R16, PIND
+    SBRS R16, 3
+    RET
+    CLR  R16
+    STS  BTN_LOCK, R16
+    RET
+
+; -------------------------------------------------------------------
+;                     TIMER1 1.000S BLINK ISR
+; -------------------------------------------------------------------
+TIMER1_COMPA_ISR:
+    PUSH R16
+    IN   R16, SREG
+    PUSH R16
+    PUSH R17
+
+    LDS  R16, BLINK_STATE
+    LDI  R17, 1
+    EOR  R16, R17
+    STS  BLINK_STATE, R16
+
+    POP  R17
+    POP  R16
+    OUT  SREG, R16
+    POP  R16
+    RETI
+
+; -------------------------------------------------------------------
+; EMERGENCY STOP HANDLER & RS-485 BROADCAST (SLAVE 0X00, FC 0X06, REG 0X0008)
+; -------------------------------------------------------------------
+CHECK_ESTOP_STATE:
+    IN   R16, PIND
+    ANDI R16, (1<<PD4)
+    BRNE CES_RELEASED
+
+    ; E-STOP IS ACTIVE (PD4 = 0)
+    LDS  R17, ESTOP_LAST
+    CP   R16, R17
+    BREQ CES_BCAST_ON
+
+    ; TRANSITION: NORMAL -> E-STOP ACTIVE (CLEAR LCD & LOCK TO SINGLE PAGE)
+    STS  ESTOP_LAST, R16
+    LDI  R17, 1
+    STS  PAGE_DIRTY, R17
+    CLR  R17
+    STS  PAGE_MODE, R17
+
+CES_BCAST_ON:
+    ; CONTINUOUSLY BROADCAST E-STOP ON: [0X00, 0X06, 0X00, 0X08, 0X00, 0X01, 0XC8, 0X19]
+    LDI  R20, 0X01
+    LDI  R21, 0XC8
+    LDI  R22, 0X19
+    RJMP CES_SEND_BCAST
+
+CES_RELEASED:
+    ; E-STOP IS RELEASED (PD4 = 1)
+    LDS  R17, ESTOP_LAST
+    CP   R16, R17
+    BRNE CES_DO_RELEASE
+    RET
+
+CES_DO_RELEASE:
+    ; TRANSITION: E-STOP ACTIVE -> RELEASED (CLEAR LCD & BROADCAST OFF TWICE)
+    STS  ESTOP_LAST, R16
+    LDI  R17, 1
+    STS  PAGE_DIRTY, R17
+
+    LDI  R20, 0X00
+    LDI  R21, 0X09
+    LDI  R22, 0XD9
+    CALL CES_SEND_BCAST
+
+    LDI  R16, 12
+    CALL DELAY_MS
+
+    LDI  R20, 0X00
+    LDI  R21, 0X09
+    LDI  R22, 0XD9
+    RJMP CES_SEND_BCAST
+
+CES_SEND_BCAST:
+    SBI  PORTD, 2
+    LDI  R16, 1
+    CALL DELAY_MS
+
+    LDI  R16, 0X00
+    CALL TX_BYTE
+    LDI  R16, 0X06
+    CALL TX_BYTE
+    LDI  R16, 0X00
+    CALL TX_BYTE
+    LDI  R16, 0X08
+    CALL TX_BYTE
+    LDI  R16, 0X00
+    CALL TX_BYTE
+    MOV  R16, R20
+    CALL TX_BYTE
+    MOV  R16, R21
+    CALL TX_BYTE
+    MOV  R16, R22
+    CALL TX_LAST_BYTE
+
+    CBI  PORTD, 2
+    LDI  R16, 5
+    CALL DELAY_MS
+    RET
+
+; -------------------------------------------------------------------
+; POLL ZONES 1..4 (RETAINS LAST VALID DATA ON ANY TRANSIENT TIMEOUT)
+; -------------------------------------------------------------------
+POLL_ALL_ZONES:
+    WDR
+    ; ZONE 1: [01 03 00 00 00 05 85 C9]
+    LDI  R20, 0X01
+    LDI  R21, 0X85
+    LDI  R22, 0XC9
+    CALL QUERY_SLAVE_RETRY
+    TST  R16
+    BREQ POLL_Z2
+    LDS  R16, RX_BUF+3
+    STS  Z1_TEMP+1, R16
+    LDS  R16, RX_BUF+4
+    STS  Z1_TEMP, R16
+    LDS  R16, RX_BUF+5
+    STS  Z1_HUM+1, R16
+    LDS  R16, RX_BUF+6
+    STS  Z1_HUM, R16
+    LDS  R16, RX_BUF+7
+    STS  Z1_CURR+1, R16
+    LDS  R16, RX_BUF+8
+    STS  Z1_CURR, R16
+    LDS  R16, RX_BUF+10
+    STS  Z1_STAT, R16
+    LDI  R16, 1
+    STS  Z1_ONLINE, R16
+
+POLL_Z2:
+    WDR
+    LDI  R16, 10
+    CALL DELAY_MS
+    ; ZONE 2: [02 03 00 00 00 05 85 FA]
+    LDI  R20, 0X02
+    LDI  R21, 0X85
+    LDI  R22, 0XFA
+    CALL QUERY_SLAVE_RETRY
+    TST  R16
+    BREQ POLL_Z3
+    LDS  R16, RX_BUF+3
+    STS  Z2_TEMP+1, R16
+    LDS  R16, RX_BUF+4
+    STS  Z2_TEMP, R16
+    LDS  R16, RX_BUF+5
+    STS  Z2_HUM+1, R16
+    LDS  R16, RX_BUF+6
+    STS  Z2_HUM, R16
+    LDS  R16, RX_BUF+7
+    STS  Z2_CURR+1, R16
+    LDS  R16, RX_BUF+8
+    STS  Z2_CURR, R16
+    LDS  R16, RX_BUF+10
+    STS  Z2_STAT, R16
+    LDI  R16, 1
+    STS  Z2_ONLINE, R16
+
+POLL_Z3:
+    WDR
+    LDI  R16, 10
+    CALL DELAY_MS
+    ; ZONE 3: [03 03 00 00 00 05 84 2B]
+    LDI  R20, 0X03
+    LDI  R21, 0X84
+    LDI  R22, 0X2B
+    CALL QUERY_SLAVE_RETRY
+    TST  R16
+    BREQ POLL_Z4
+    LDS  R16, RX_BUF+3
+    STS  Z3_TEMP+1, R16
+    LDS  R16, RX_BUF+4
+    STS  Z3_TEMP, R16
+    LDS  R16, RX_BUF+5
+    STS  Z3_HUM+1, R16
+    LDS  R16, RX_BUF+6
+    STS  Z3_HUM, R16
+    LDS  R16, RX_BUF+7
+    STS  Z3_CURR+1, R16
+    LDS  R16, RX_BUF+8
+    STS  Z3_CURR, R16
+    LDS  R16, RX_BUF+10
+    STS  Z3_STAT, R16
+    LDI  R16, 1
+    STS  Z3_ONLINE, R16
+
+POLL_Z4:
+    WDR
+    LDI  R16, 10
+    CALL DELAY_MS
+    ; ZONE 4: [04 03 00 00 00 05 85 9C]
+    LDI  R20, 0X04
+    LDI  R21, 0X85
+    LDI  R22, 0X9C
+    CALL QUERY_SLAVE_RETRY
+    TST  R16
+    BREQ POLL_DONE
+    LDS  R16, RX_BUF+3
+    STS  Z4_TEMP+1, R16
+    LDS  R16, RX_BUF+4
+    STS  Z4_TEMP, R16
+    LDS  R16, RX_BUF+5
+    STS  Z4_HUM+1, R16
+    LDS  R16, RX_BUF+6
+    STS  Z4_HUM, R16
+    LDS  R16, RX_BUF+7
+    STS  Z4_CURR+1, R16
+    LDS  R16, RX_BUF+8
+    STS  Z4_CURR, R16
+    LDS  R16, RX_BUF+10
+    STS  Z4_STAT, R16
+    LDI  R16, 1
+    STS  Z4_ONLINE, R16
+
+POLL_DONE:
+    RET
+
+; RETRIES ONCE AFTER 8 MS IF A SLAVE WAS INSIDE ITS 4.2 MS DHT22 BIT-READ WINDOW
+QUERY_SLAVE_RETRY:
+    CALL QUERY_SLAVE
+    TST  R16
+    BRNE QSR_OK
+    LDI  R16, 8
+    CALL DELAY_MS
+    CALL QUERY_SLAVE
+QSR_OK:
+    RET
+
+QUERY_SLAVE:
+FLUSH_RX:
+    SBIS UCSRA, RXC
+    RJMP FLUSH_DONE
+    IN   R16, UDR
+    RJMP FLUSH_RX
+FLUSH_DONE:
+    SBI  PORTD, 2              ; MAX487 TX MODE (DE = 1)
+    LDI  R16, 1
+    CALL DELAY_MS
+
+    MOV  R16, R20
+    CALL TX_BYTE
+    LDI  R16, 0X03
+    CALL TX_BYTE
+    LDI  R16, 0X00
+    CALL TX_BYTE
+    LDI  R16, 0X00
+    CALL TX_BYTE
+    LDI  R16, 0X00
+    CALL TX_BYTE
+    LDI  R16, 0X05             ; REQUEST 5 HOLDING REGISTERS
+    CALL TX_BYTE
+    MOV  R16, R21
+    CALL TX_BYTE
+    MOV  R16, R22
+    CALL TX_LAST_BYTE         ; ATOMICALLY CLEARS TXC BEFORE FINAL CRC BYTE
+
+    CBI  PORTD, 2              ; MAX487 RX MODE (DE = 0)
+
+    LDI  ZL, LOW(RX_BUF)
+    LDI  ZH, HIGH(RX_BUF)
+    LDI  R23, 15               ; RECEIVE 15 BYTES
+RX_FRAME_LOOP:
+    CALL RX_BYTE_TIMEOUT
+    TST  R17
+    BREQ QS_ERROR
+    ST   Z+, R16
+    DEC  R23
+    BRNE RX_FRAME_LOOP
+
+    LDS  R16, RX_BUF
+    CP   R16, R20
+    BRNE QS_ERROR
+    LDS  R16, RX_BUF+1
+    CPI  R16, 0X03
+    BRNE QS_ERROR
+    LDS  R16, RX_BUF+2
+    CPI  R16, 0X0A
+    BRNE QS_ERROR
+
+    LDI  ZL, LOW(RX_BUF)
+    LDI  ZH, HIGH(RX_BUF)
+    LDI  R23, 13
+    CALL CALC_MODBUS_CRC16
+
+    LDS  R16, RX_BUF+13
+    CP   R16, R24
+    BRNE QS_ERROR
+    LDS  R16, RX_BUF+14
+    CP   R16, R25
+    BRNE QS_ERROR
+
+    LDI  R16, 1
+    RET
+QS_ERROR:
+    CLR  R16
+    RET
+
+RX_BYTE_TIMEOUT:
+    LDI  R24, LOW(30000)       ; ~24.4 MS BYTE TIMEOUT (> 4.2 MS BIT-CAPTURE WINDOW)
+    LDI  R25, HIGH(30000)
+RXT_W:
+    IN   R16, UCSRA
+    SBRC R16, RXC
+    RJMP RXT_OK
+    SBIW R24, 1
+    BRNE RXT_W
+    CLR  R17
+    RET
+RXT_OK:
+    IN   R16, UDR
+    LDI  R17, 1
+    RET
+
+TX_BYTE:
+    SBIS UCSRA, UDRE
+    RJMP TX_BYTE
+    OUT  UDR, R16
+    RET
+
+TX_LAST_BYTE:
+    PUSH R17
+TLB_UDRE:
+    SBIS UCSRA, UDRE
+    RJMP TLB_UDRE
+    LDI  R17, (1<<TXC)
+    OUT  UCSRA, R17
+    OUT  UDR, R16
+TLB_TXC:
+    SBIS UCSRA, TXC
+    RJMP TLB_TXC
+    LDI  R17, (1<<TXC)
+    OUT  UCSRA, R17
+    POP  R17
+    RET
+
+CALC_MODBUS_CRC16:
+    LDI  R24, 0XFF
+    LDI  R25, 0XFF
+CRC_BYTE_LP:
+    LD   R16, Z+
+    EOR  R24, R16
+    LDI  R17, 8
+CRC_BIT_LP:
+    LSR  R25
+    ROR  R24
+    BRCC CRC_NO_XOR
+    LDI  R16, 0X01
+    EOR  R24, R16
+    LDI  R16, 0XA0
+    EOR  R25, R16
+CRC_NO_XOR:
+    DEC  R17
+    BRNE CRC_BIT_LP
+    DEC  R23
+    BRNE CRC_BYTE_LP
+    RET
+
+; -------------------------------------------------------------------
+;                     8-BIT PARALLEL LCD DRIVER
+; -------------------------------------------------------------------
+LCD_INIT_8BIT:
+    LDI  R16, 50
+    CALL DELAY_MS
+    LDI  R16, 0X38
+    CALL LCD_CMD_8BIT
+    LDI  R16, 5
+    CALL DELAY_MS
+    LDI  R16, 0X38
+    CALL LCD_CMD_8BIT
+    LDI  R16, 0X38
+    CALL LCD_CMD_8BIT
+    LDI  R16, 0X0C
+    CALL LCD_CMD_8BIT
+    LDI  R16, 0X01
+    CALL LCD_CMD_8BIT
+    LDI  R16, 3
+    CALL DELAY_MS
+    LDI  R16, 0X06
+    CALL LCD_CMD_8BIT
+    RET
+
+LCD_CMD_8BIT:
+    CBI  PORTC, 0
+    CBI  PORTC, 1
+    OUT  PORTA, R16
+    SBI  PORTC, 2
+    NOP
+    NOP
+    CBI  PORTC, 2
+    LDI  R16, 1
+    JMP  DELAY_MS
+
+LCD_DATA_8BIT:
+    SBI  PORTC, 0
+    CBI  PORTC, 1
+    OUT  PORTA, R16
+    SBI  PORTC, 2
+    NOP
+    NOP
+    CBI  PORTC, 2
+    LDI  R16, 1
+    JMP  DELAY_MS
+
+; -------------------------------------------------------------------
+;                     LCD DISPLAY RENDERING
+; -------------------------------------------------------------------
+UPDATE_LCD_DISPLAY:
+    LDS  R16, PAGE_DIRTY
+    TST  R16
+    BREQ NO_LCD_CLR
+    CLR  R16
+    STS  PAGE_DIRTY, R16
+    LDI  R16, 0X01
+    CALL LCD_CMD_8BIT
+    LDI  R16, 3
+    CALL DELAY_MS
+
+NO_LCD_CLR:
+    ; IF EMERGENCY STOP (PD4 = 0) IS ACTIVE, LOCK ONTO SINGLE E-STOP SCREEN
+    SBIC PIND, 4
+    RJMP NORMAL_PAGE_SELECT
+    JMP  RENDER_ESTOP_PAGE
+
+NORMAL_PAGE_SELECT:
+    LDS  R16, PAGE_MODE
+    TST  R16
+    BRNE CHK_DETAIL_PAGES
+    JMP  RENDER_PAGE0
+
+CHK_DETAIL_PAGES:
+    CPI  R16, 1
+    BRNE CHK_PG2
+    JMP  LOAD_Z1_DETAIL
+CHK_PG2:
+    CPI  R16, 2
+    BRNE CHK_PG3
+    JMP  LOAD_Z2_DETAIL
+CHK_PG3:
+    CPI  R16, 3
+    BRNE CHK_PG4
+    JMP  LOAD_Z3_DETAIL
+CHK_PG4:
+    CPI  R16, 4
+    BRNE CHK_PG5
+    JMP  LOAD_Z4_DETAIL
+CHK_PG5:
+    JMP  RENDER_EFFICIENCY_PAGE
+
+; -------------------------------------------------------------------
+; SINGLE DEDICATED EMERGENCY STOP PAGE (20X4 EXACT)
+; -------------------------------------------------------------------
+RENDER_ESTOP_PAGE:
+    ; ROW 1 (0X80): "!! EMERGENCY STOP !!"
+    LDI  R16, 0X80
+    CALL LCD_CMD_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'M'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'G'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'Y'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+
+    ; ROW 2 (0XC0): "ALL ZONES SHUT DOWN "
+    LDI  R16, 0XC0
+    CALL LCD_CMD_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'Z'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'H'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'W'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+
+    ; ROW 3 (0X94): "FANS & PELTIERS: OFF"
+    LDI  R16, 0X94
+    CALL LCD_CMD_8BIT
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, '&'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+
+    ; ROW 4 (0XD4): "RESET E-STOP TO RUN "
+    LDI  R16, 0XD4
+    CALL LCD_CMD_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+; -------------------------------------------------------------------
+; PAGE 5: LIVE POWER & ENERGY EFFICIENCY / SAVINGS (20X4 EXACT)
+; -------------------------------------------------------------------
+RENDER_EFFICIENCY_PAGE:
+    CLR  R24
+    CLR  R25
+
+    LDS  R16, Z1_ONLINE
+    TST  R16
+    BREQ EFF_ADD_Z2
+    LDS  R18, Z1_CURR
+    LDS  R19, Z1_CURR+1
+    ADD  R24, R18
+    ADC  R25, R19
+
+EFF_ADD_Z2:
+    LDS  R16, Z2_ONLINE
+    TST  R16
+    BREQ EFF_ADD_Z3
+    LDS  R18, Z2_CURR
+    LDS  R19, Z2_CURR+1
+    ADD  R24, R18
+    ADC  R25, R19
+
+EFF_ADD_Z3:
+    LDS  R16, Z3_ONLINE
+    TST  R16
+    BREQ EFF_ADD_Z4
+    LDS  R18, Z3_CURR
+    LDS  R19, Z3_CURR+1
+    ADD  R24, R18
+    ADC  R25, R19
+
+EFF_ADD_Z4:
+    LDS  R16, Z4_ONLINE
+    TST  R16
+    BREQ EFF_CLAMP_CURR
+    LDS  R18, Z4_CURR
+    LDS  R19, Z4_CURR+1
+    ADD  R24, R18
+    ADC  R25, R19
+
+EFF_CLAMP_CURR:
+    LDI  R18, LOW(999)
+    LDI  R19, HIGH(999)
+    CP   R18, R24
+    CPC  R19, R25
+    BRSH EFF_SAVE_CURR
+    MOV  R24, R18
+    MOV  R25, R19
+EFF_SAVE_CURR:
+    STS  TOT_CURR, R24
+    STS  TOT_CURR+1, R25
+
+    ; ROW 1 (0X80): " POWER & EFFICIENCY "
+    LDI  R16, 0X80
+    CALL LCD_CMD_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'W'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, '&'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'Y'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+
+    ; ROW 2 (0XC0): "ITOT:XX.XA BASE:120W"
+    LDI  R16, 0XC0
+    CALL LCD_CMD_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+
+    LDS  R24, TOT_CURR
+    LDS  R25, TOT_CURR+1
+    CLR  R20
+EFF_I100:
+    LDI  R18, LOW(100)
+    LDI  R19, HIGH(100)
+    CP   R24, R18
+    CPC  R25, R19
+    BRLO EFF_I10
+    SUB  R24, R18
+    SBC  R25, R19
+    INC  R20
+    RJMP EFF_I100
+EFF_I10:
+    CLR  R21
+EFF_I10_LP:
+    CPI  R24, 10
+    BRLO EFF_I_PRT
+    SUBI R24, 10
+    INC  R21
+    RJMP EFF_I10_LP
+EFF_I_PRT:
+    MOV  R22, R24
+    MOV  R16, R20
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    MOV  R16, R21
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    MOV  R16, R22
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'B'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '1'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '2'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'W'
+    CALL LCD_DATA_8BIT
+
+    ; ROW 3 (0X94): "LIVE PWR: XXXW /120W"
+    LDI  R16, 0X94
+    CALL LCD_CMD_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'V'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'W'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+
+    LDS  R24, TOT_CURR
+    LDS  R25, TOT_CURR+1
+    LSL  R24
+    ROL  R25
+    LSL  R24
+    ROL  R25                   ; *4
+    MOVW R20, R24
+    LSL  R24
+    ROL  R25                   ; *8
+    ADD  R24, R20
+    ADC  R25, R21              ; *12
+    ADIW R24, 5                ; +5 ROUNDING
+
+    CLR  R20
+EFF_P1000:
+    LDI  R18, LOW(1000)
+    LDI  R19, HIGH(1000)
+    CP   R24, R18
+    CPC  R25, R19
+    BRLO EFF_P100_INIT
+    SUB  R24, R18
+    SBC  R25, R19
+    INC  R20
+    RJMP EFF_P1000
+EFF_P100_INIT:
+    CLR  R21
+EFF_P100:
+    LDI  R18, LOW(100)
+    LDI  R19, HIGH(100)
+    CP   R24, R18
+    CPC  R25, R19
+    BRLO EFF_P10_INIT
+    SUB  R24, R18
+    SBC  R25, R19
+    INC  R21
+    RJMP EFF_P100
+EFF_P10_INIT:
+    CLR  R22
+EFF_P10:
+    CPI  R24, 10
+    BRLO EFF_P_CLAMP
+    SUBI R24, 10
+    INC  R22
+    RJMP EFF_P10
+EFF_P_CLAMP:
+    CPI  R20, 10
+    BRLO EFF_P_PRT
+    LDI  R20, 9
+    LDI  R21, 9
+    LDI  R22, 9
+EFF_P_PRT:
+    TST  R20
+    BRNE EFF_P100_DIG
+    LDI  R16, ' '
+    RJMP EFF_P100_OUT
+EFF_P100_DIG:
+    MOV  R16, R20
+    SUBI R16, -'0'
+EFF_P100_OUT:
+    CALL LCD_DATA_8BIT
+    MOV  R16, R21
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    MOV  R16, R22
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'W'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, '/'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '1'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '2'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'W'
+    CALL LCD_DATA_8BIT
+
+    ; ROW 4 (0XD4): "ENERGY SAVED: XX%   "
+    LDI  R16, 0XD4
+    CALL LCD_CMD_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'G'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'Y'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'V'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+
+    LDS  R24, TOT_CURR
+    LDS  R25, TOT_CURR+1
+    TST  R25
+    BRNE EFF_ZERO_SAV
+    TST  R24
+    BREQ EFF_ZERO_SAV
+    CPI  R24, 100
+    BRSH EFF_ZERO_SAV
+    LDI  R16, 100
+    SUB  R16, R24
+    RJMP EFF_S10_INIT
+EFF_ZERO_SAV:
+    CLR  R16
+EFF_S10_INIT:
+    CLR  R20
+EFF_S10_LP:
+    CPI  R16, 10
+    BRLO EFF_S_PRT
+    SUBI R16, 10
+    INC  R20
+    RJMP EFF_S10_LP
+EFF_S_PRT:
+    MOV  R21, R16
+    MOV  R16, R20
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    MOV  R16, R21
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '%'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+LOAD_Z1_DETAIL:
+    LDI  R16, '1'
+    STS  SEL_ZONE_CHR, R16
+    LDS  R16, Z1_TEMP
+    STS  SEL_TEMP, R16
+    LDS  R16, Z1_TEMP+1
+    STS  SEL_TEMP+1, R16
+    LDS  R16, Z1_HUM
+    STS  SEL_HUM, R16
+    LDS  R16, Z1_HUM+1
+    STS  SEL_HUM+1, R16
+    LDS  R16, Z1_CURR
+    STS  SEL_CURR, R16
+    LDS  R16, Z1_CURR+1
+    STS  SEL_CURR+1, R16
+    LDS  R16, Z1_STAT
+    STS  SEL_STAT, R16
+    LDS  R16, Z1_ONLINE
+    STS  SEL_ONLINE, R16
+    JMP  RENDER_ZONE_DETAIL
+
+LOAD_Z2_DETAIL:
+    LDI  R16, '2'
+    STS  SEL_ZONE_CHR, R16
+    LDS  R16, Z2_TEMP
+    STS  SEL_TEMP, R16
+    LDS  R16, Z2_TEMP+1
+    STS  SEL_TEMP+1, R16
+    LDS  R16, Z2_HUM
+    STS  SEL_HUM, R16
+    LDS  R16, Z2_HUM+1
+    STS  SEL_HUM+1, R16
+    LDS  R16, Z2_CURR
+    STS  SEL_CURR, R16
+    LDS  R16, Z2_CURR+1
+    STS  SEL_CURR+1, R16
+    LDS  R16, Z2_STAT
+    STS  SEL_STAT, R16
+    LDS  R16, Z2_ONLINE
+    STS  SEL_ONLINE, R16
+    JMP  RENDER_ZONE_DETAIL
+
+LOAD_Z3_DETAIL:
+    LDI  R16, '3'
+    STS  SEL_ZONE_CHR, R16
+    LDS  R16, Z3_TEMP
+    STS  SEL_TEMP, R16
+    LDS  R16, Z3_TEMP+1
+    STS  SEL_TEMP+1, R16
+    LDS  R16, Z3_HUM
+    STS  SEL_HUM, R16
+    LDS  R16, Z3_HUM+1
+    STS  SEL_HUM+1, R16
+    LDS  R16, Z3_CURR
+    STS  SEL_CURR, R16
+    LDS  R16, Z3_CURR+1
+    STS  SEL_CURR+1, R16
+    LDS  R16, Z3_STAT
+    STS  SEL_STAT, R16
+    LDS  R16, Z3_ONLINE
+    STS  SEL_ONLINE, R16
+    JMP  RENDER_ZONE_DETAIL
+
+LOAD_Z4_DETAIL:
+    LDI  R16, '4'
+    STS  SEL_ZONE_CHR, R16
+    LDS  R16, Z4_TEMP
+    STS  SEL_TEMP, R16
+    LDS  R16, Z4_TEMP+1
+    STS  SEL_TEMP+1, R16
+    LDS  R16, Z4_HUM
+    STS  SEL_HUM, R16
+    LDS  R16, Z4_HUM+1
+    STS  SEL_HUM+1, R16
+    LDS  R16, Z4_CURR
+    STS  SEL_CURR, R16
+    LDS  R16, Z4_CURR+1
+    STS  SEL_CURR+1, R16
+    LDS  R16, Z4_STAT
+    STS  SEL_STAT, R16
+    LDS  R16, Z4_ONLINE
+    STS  SEL_ONLINE, R16
+    JMP  RENDER_ZONE_DETAIL
+
+; -------------------------------------------------------------------
+; PAGE 0: DEFAULT OVERVIEW (ALL 4 ZONES REAL TEMP & HUMIDITY)
+; -------------------------------------------------------------------
+RENDER_PAGE0:
+    LDI  R16, 0X80
+    CALL LCD_CMD_8BIT
+    LDI  R16, '1'
+    CALL PRINT_ZONE_LABEL
+    LDS  R16, Z1_ONLINE
+    TST  R16
+    BREQ P0_Z1_OFF
+    LDS  R16, Z1_STAT
+    SBRC R16, 3
+    RJMP P0_Z1_OFF
+    LDS  R24, Z1_TEMP
+    LDS  R25, Z1_TEMP+1
+    CALL PRINT_TEMP_16
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDS  R24, Z1_HUM
+    LDS  R25, Z1_HUM+1
+    CALL PRINT_HUM_16
+    RJMP P0_ROW2
+P0_Z1_OFF:
+    CALL PRINT_OFFLINE_TH
+
+P0_ROW2:
+    LDI  R16, 0XC0
+    CALL LCD_CMD_8BIT
+    LDI  R16, '2'
+    CALL PRINT_ZONE_LABEL
+    LDS  R16, Z2_ONLINE
+    TST  R16
+    BREQ P0_Z2_OFF
+    LDS  R16, Z2_STAT
+    SBRC R16, 3
+    RJMP P0_Z2_OFF
+    LDS  R24, Z2_TEMP
+    LDS  R25, Z2_TEMP+1
+    CALL PRINT_TEMP_16
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDS  R24, Z2_HUM
+    LDS  R25, Z2_HUM+1
+    CALL PRINT_HUM_16
+    RJMP P0_ROW3
+P0_Z2_OFF:
+    CALL PRINT_OFFLINE_TH
+
+P0_ROW3:
+    LDI  R16, 0X94
+    CALL LCD_CMD_8BIT
+    LDI  R16, '3'
+    CALL PRINT_ZONE_LABEL
+    LDS  R16, Z3_ONLINE
+    TST  R16
+    BREQ P0_Z3_OFF
+    LDS  R16, Z3_STAT
+    SBRC R16, 3
+    RJMP P0_Z3_OFF
+    LDS  R24, Z3_TEMP
+    LDS  R25, Z3_TEMP+1
+    CALL PRINT_TEMP_16
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDS  R24, Z3_HUM
+    LDS  R25, Z3_HUM+1
+    CALL PRINT_HUM_16
+    RJMP P0_ROW4
+P0_Z3_OFF:
+    CALL PRINT_OFFLINE_TH
+
+P0_ROW4:
+    LDI  R16, 0XD4
+    CALL LCD_CMD_8BIT
+    LDI  R16, '4'
+    CALL PRINT_ZONE_LABEL
+    LDS  R16, Z4_ONLINE
+    TST  R16
+    BREQ P0_Z4_OFF
+    LDS  R16, Z4_STAT
+    SBRC R16, 3
+    RJMP P0_Z4_OFF
+    LDS  R24, Z4_TEMP
+    LDS  R25, Z4_TEMP+1
+    CALL PRINT_TEMP_16
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDS  R24, Z4_HUM
+    LDS  R25, Z4_HUM+1
+    CALL PRINT_HUM_16
+    RET
+P0_Z4_OFF:
+    CALL PRINT_OFFLINE_TH
+    RET
+
+PRINT_ZONE_LABEL:
+    PUSH R16
+    LDI  R16, 'Z'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    POP  R16
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+PRINT_OFFLINE_TH:
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '%'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+; -------------------------------------------------------------------
+; PAGES 1..4: INDIVIDUAL ZONE DETAIL VIEW
+; -------------------------------------------------------------------
+RENDER_ZONE_DETAIL:
+    LDI  R16, 0X80
+    CALL LCD_CMD_8BIT
+    LDI  R16, '='
+    CALL LCD_DATA_8BIT
+    LDI  R16, '='
+    CALL LCD_DATA_8BIT
+    LDI  R16, '='
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'Z'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDS  R16, SEL_ZONE_CHR
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, '='
+    CALL LCD_DATA_8BIT
+    LDI  R16, '='
+    CALL LCD_DATA_8BIT
+    LDI  R16, '='
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+
+    LDI  R16, 0XC0
+    CALL LCD_CMD_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+
+    LDS  R16, SEL_ONLINE
+    TST  R16
+    BREQ P1_ROW2_INVALID
+    LDS  R16, SEL_STAT
+    SBRC R16, 3
+    RJMP P1_ROW2_INVALID
+
+    LDS  R24, SEL_TEMP
+    LDS  R25, SEL_TEMP+1
+    CALL PRINT_TEMP_16
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDS  R24, SEL_HUM
+    LDS  R25, SEL_HUM+1
+    CALL PRINT_HUM_16
+    RJMP P1_ROW2_CURR
+
+P1_ROW2_INVALID:
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '%'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+
+P1_ROW2_CURR:
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDS  R16, SEL_ONLINE
+    TST  R16
+    BREQ P1_CURR_OFF
+    LDS  R24, SEL_CURR
+    LDS  R25, SEL_CURR+1
+    CALL PRINT_CURR_16
+    RJMP P1_ROW3
+P1_CURR_OFF:
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+
+P1_ROW3:
+    LDI  R16, 0X94
+    CALL LCD_CMD_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+
+    LDS  R16, SEL_STAT
+    SBRC R16, 0
+    RJMP P1_DOOR_OPEN
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    RJMP P1_MODE_LBL
+
+P1_DOOR_OPEN:
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+
+P1_MODE_LBL:
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'M'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+
+    LDS  R16, SEL_STAT
+    SBRC R16, 6
+    RJMP P1_MODE_HEAT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    RJMP P1_ROW4
+
+P1_MODE_HEAT:
+    LDI  R16, 'H'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+
+P1_ROW4:
+    LDI  R16, 0XD4
+    CALL LCD_CMD_8BIT
+
+    LDS  R16, SEL_ONLINE
+    TST  R16
+    BRNE P1_CHK_ESTOP
+    JMP  MSG_INITIALIZING
+
+P1_CHK_ESTOP:
+    LDS  R16, SEL_STAT
+    SBRC R16, 7
+    JMP  MSG_ESTOP
+    SBRC R16, 3
+    JMP  MSG_DHT_ERR
+    SBRC R16, 4
+    JMP  MSG_OVERCURR
+    SBRC R16, 1
+    JMP  MSG_HIGH_TEMP
+    SBRC R16, 2
+    JMP  MSG_LOW_TEMP
+    SBRC R16, 5
+    JMP  MSG_OPEN_LOAD
+    SBRC R16, 0
+    JMP  MSG_DOOR_OPEN
+    JMP  MSG_NORMAL
+
+MSG_INITIALIZING:
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'Y'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'G'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'Z'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+MSG_ESTOP:
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '-'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'V'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    RET
+
+MSG_DHT_ERR:
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'H'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '2'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '2'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    RET
+
+MSG_OVERCURR:
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'V'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+MSG_HIGH_TEMP:
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'H'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'I'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'G'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'H'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'M'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+MSG_LOW_TEMP:
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'W'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'M'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+MSG_OPEN_LOAD:
+    LDI  R16, 'F'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+MSG_DOOR_OPEN:
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'D'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'P'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'E'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '!'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+MSG_NORMAL:
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'T'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'U'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'S'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ':'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'N'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'O'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'R'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'M'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'L'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+; -------------------------------------------------------------------
+; 16-BIT BINARY TO ASCII HELPERS (TEMP, HUMIDITY, CURRENT)
+; -------------------------------------------------------------------
+PRINT_TEMP_16:
+    LDI  R16, '+'
+    SBRS R25, 7
+    RJMP PT_POS
+    LDI  R16, '-'
+    COM  R25
+    COM  R24
+    SUBI R24, -1
+    SBCI R25, -1
+PT_POS:
+    CALL LCD_DATA_8BIT
+
+    CLR  R20
+PT_100:
+    LDI  R18, LOW(100)
+    LDI  R19, HIGH(100)
+    CP   R24, R18
+    CPC  R25, R19
+    BRLO PT_10
+    SUB  R24, R18
+    SBC  R25, R19
+    INC  R20
+    RJMP PT_100
+PT_10:
+    CLR  R21
+PT_10_LOOP:
+    CPI  R24, 10
+    BRLO PT_DONE
+    SUBI R24, 10
+    INC  R21
+    RJMP PT_10_LOOP
+PT_DONE:
+    MOV  R22, R24
+    MOV  R16, R20
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    MOV  R16, R21
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    MOV  R16, R22
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'C'
+    CALL LCD_DATA_8BIT
+    RET
+
+PRINT_HUM_16:
+    CLR  R20
+    CLR  R21
+PH_100:
+    LDI  R18, LOW(100)
+    LDI  R19, HIGH(100)
+    CP   R24, R18
+    CPC  R25, R19
+    BRLO PH_10
+    SUB  R24, R18
+    SBC  R25, R19
+    INC  R20
+    RJMP PH_100
+PH_10:
+    CPI  R24, 10
+    BRLO PH_DONE
+    SUBI R24, 10
+    INC  R21
+    RJMP PH_10
+PH_DONE:
+    CPI  R20, 10
+    BRLO PH_PRINT_2D
+    LDI  R16, '9'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '9'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '%'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+PH_PRINT_2D:
+    MOV  R16, R20
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    MOV  R16, R21
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '%'
+    CALL LCD_DATA_8BIT
+    LDI  R16, ' '
+    CALL LCD_DATA_8BIT
+    RET
+
+PRINT_CURR_16:
+    TST  R25
+    BRNE PC_CLAMP
+    CPI  R24, 100
+    BRLO PC_DIV10
+PC_CLAMP:
+    LDI  R24, 99
+PC_DIV10:
+    CLR  R20
+PC_10_LP:
+    CPI  R24, 10
+    BRLO PC_PRINT
+    SUBI R24, 10
+    INC  R20
+    RJMP PC_10_LP
+PC_PRINT:
+    MOV  R16, R20
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, '.'
+    CALL LCD_DATA_8BIT
+    MOV  R16, R24
+    SUBI R16, -'0'
+    CALL LCD_DATA_8BIT
+    LDI  R16, 'A'
+    CALL LCD_DATA_8BIT
+    RET
+
+; -------------------------------------------------------------------
+; MASTER STATUS & FAULT LEDS (PB0..PB5)
+; -------------------------------------------------------------------
+UPDATE_MASTER_LEDS:
+    SBI  PORTB, 0
+    SBIC PIND, 4
+    RJMP UML_NORMAL_LEDS
+
+    ; EMERGENCY STOP ACTIVE: RED EMERGENCY FAULT ON, YELLOW ZONE LEDS OFF
+    CBI  PORTB, 1
+    CBI  PORTB, 2
+    CBI  PORTB, 3
+    CBI  PORTB, 4
+    SBI  PORTB, 5
+    RET
+
+UML_NORMAL_LEDS:
+    CBI  PORTB, 5
+    LDS  R18, BLINK_STATE
+
+    LDS  R16, Z1_STAT
+    ANDI R16, 0X3E
+    BRNE UML_Z1_FLT
+    CBI  PORTB, 1
+    RJMP UML_CHK_Z2
+UML_Z1_FLT:
+    SBRC R18, 0
+    SBI  PORTB, 1
+    SBRS R18, 0
+    CBI  PORTB, 1
+
+UML_CHK_Z2:
+    LDS  R16, Z2_STAT
+    ANDI R16, 0X3E
+    BRNE UML_Z2_FLT
+    CBI  PORTB, 2
+    RJMP UML_CHK_Z3
+UML_Z2_FLT:
+    SBRC R18, 0
+    SBI  PORTB, 2
+    SBRS R18, 0
+    CBI  PORTB, 2
+
+UML_CHK_Z3:
+    LDS  R16, Z3_STAT
+    ANDI R16, 0X3E
+    BRNE UML_Z3_FLT
+    CBI  PORTB, 3
+    RJMP UML_CHK_Z4
+UML_Z3_FLT:
+    SBRC R18, 0
+    SBI  PORTB, 3
+    SBRS R18, 0
+    CBI  PORTB, 3
+
+UML_CHK_Z4:
+    LDS  R16, Z4_STAT
+    ANDI R16, 0X3E
+    BRNE UML_Z4_FLT
+    CBI  PORTB, 4
+    RET
+UML_Z4_FLT:
+    SBRC R18, 0
+    SBI  PORTB, 4
+    SBRS R18, 0
+    CBI  PORTB, 4
+    RET
+
+; -------------------------------------------------------------------
+; MILLISECOND DELAY @ 7.3728 MHZ (1842 LOOPS = 1.000 MS) (R16 = MS)
+; -------------------------------------------------------------------
+DELAY_MS:
+    PUSH R24
+    PUSH R25
+DM_OUTER:
+    TST  R16
+    BREQ DM_DONE
+    LDI  R24, LOW(1842)
+    LDI  R25, HIGH(1842)
+DM_INNER:
+    SBIW R24, 1
+    BRNE DM_INNER
+    DEC  R16
+    RJMP DM_OUTER
+DM_DONE:
+    POP  R25
+    POP  R24
+    RET

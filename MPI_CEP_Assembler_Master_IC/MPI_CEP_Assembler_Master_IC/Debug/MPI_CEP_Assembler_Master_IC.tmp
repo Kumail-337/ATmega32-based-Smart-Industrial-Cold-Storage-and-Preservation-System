@@ -1,0 +1,193 @@
+<ASSEMBLER_INFO>
+ <VERSION>2.2.8</VERSION>
+ <DEVICE>"ATmega32"</DEVICE>
+ <WORKING_DIR>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\Debug</WORKING_DIR>
+ <INCLUDE_PATH>
+  <DIR>C:/Program Files (x86)\Atmel\Studio\7.0\Packs\atmel\ATmega_DFP\1.6.364\avrasm\inc</DIR>
+  <DIR>C:\Program Files (x86)\Atmel\Studio\7.0\toolchain\avr8\avrassembler\Include</DIR>
+  <DIR></DIR>
+ </INCLUDE_PATH>
+ <SOURCE_FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</SOURCE_FILE>
+ <INCLUDED_FILES>
+  <FILE>C:/Program Files (x86)\Atmel\Studio\7.0\Packs\atmel\ATmega_DFP\1.6.364\avrasm\inc\m32def.inc</FILE>
+  <FILE>C:/Program Files (x86)\Atmel\Studio\7.0\Packs\atmel\ATmega_DFP\1.6.364\avrasm\inc\M32DEF.INC</FILE>
+ </INCLUDED_FILES>
+ <OBJECT_FILES>
+  <FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\Debug\MPI_CEP_Assembler_Master_IC.obj</FILE>
+ </OBJECT_FILES>
+ <HEX_FILES>
+  <FILE>MPI_CEP_Assembler_Master_IC.hex</FILE>
+ </HEX_FILES>
+ <OUTPUT_FILES>
+  <FILE>MPI_CEP_Assembler_Master_IC.map</FILE>
+  <FILE>MPI_CEP_Assembler_Master_IC.lss</FILE>
+ </OUTPUT_FILES>
+ <LABELS>
+  <Z1_TEMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>8</LINE></Z1_TEMP>
+  <Z1_HUM><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>9</LINE></Z1_HUM>
+  <Z1_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>10</LINE></Z1_CURR>
+  <Z1_STAT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>11</LINE></Z1_STAT>
+  <Z1_ONLINE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>12</LINE></Z1_ONLINE>
+  <Z2_TEMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>14</LINE></Z2_TEMP>
+  <Z2_HUM><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>15</LINE></Z2_HUM>
+  <Z2_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>16</LINE></Z2_CURR>
+  <Z2_STAT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>17</LINE></Z2_STAT>
+  <Z2_ONLINE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>18</LINE></Z2_ONLINE>
+  <Z3_TEMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>20</LINE></Z3_TEMP>
+  <Z3_HUM><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>21</LINE></Z3_HUM>
+  <Z3_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>22</LINE></Z3_CURR>
+  <Z3_STAT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>23</LINE></Z3_STAT>
+  <Z3_ONLINE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>24</LINE></Z3_ONLINE>
+  <Z4_TEMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>26</LINE></Z4_TEMP>
+  <Z4_HUM><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>27</LINE></Z4_HUM>
+  <Z4_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>28</LINE></Z4_CURR>
+  <Z4_STAT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>29</LINE></Z4_STAT>
+  <Z4_ONLINE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>30</LINE></Z4_ONLINE>
+  <RX_BUF><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>32</LINE></RX_BUF>
+  <SEL_ZONE_CHR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>34</LINE></SEL_ZONE_CHR>
+  <SEL_TEMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>35</LINE></SEL_TEMP>
+  <SEL_HUM><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>36</LINE></SEL_HUM>
+  <SEL_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>37</LINE></SEL_CURR>
+  <SEL_STAT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>38</LINE></SEL_STAT>
+  <SEL_ONLINE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>39</LINE></SEL_ONLINE>
+  <TOT_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>40</LINE></TOT_CURR>
+  <PAGE_MODE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>42</LINE></PAGE_MODE>
+  <PAGE_DIRTY><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>43</LINE></PAGE_DIRTY>
+  <BTN_LOCK><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>44</LINE></BTN_LOCK>
+  <BLINK_STATE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>45</LINE></BLINK_STATE>
+  <ESTOP_LAST><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>46</LINE></ESTOP_LAST>
+  <RESET><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>59</LINE></RESET>
+  <INT1_PAGE_ISR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>164</LINE></INT1_PAGE_ISR>
+  <TIMER1_COMPA_ISR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>205</LINE></TIMER1_COMPA_ISR>
+  <LCD_INIT_8BIT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>561</LINE></LCD_INIT_8BIT>
+  <DELAY_MS><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2218</LINE></DELAY_MS>
+  <MAIN><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>147</LINE></MAIN>
+  <CHECK_PAGE_BUTTON><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>194</LINE></CHECK_PAGE_BUTTON>
+  <CHECK_ESTOP_STATE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>225</LINE></CHECK_ESTOP_STATE>
+  <MAIN_UPDATE_UI><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>154</LINE></MAIN_UPDATE_UI>
+  <POLL_ALL_ZONES><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>305</LINE></POLL_ALL_ZONES>
+  <UPDATE_LCD_DISPLAY><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>607</LINE></UPDATE_LCD_DISPLAY>
+  <UPDATE_MASTER_LEDS><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2150</LINE></UPDATE_MASTER_LEDS>
+  <INT1_EXIT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>188</LINE></INT1_EXIT>
+  <INT1_SAVE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>185</LINE></INT1_SAVE>
+  <CES_RELEASED><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>249</LINE></CES_RELEASED>
+  <CES_BCAST_ON><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>242</LINE></CES_BCAST_ON>
+  <CES_SEND_BCAST><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>275</LINE></CES_SEND_BCAST>
+  <CES_DO_RELEASE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>256</LINE></CES_DO_RELEASE>
+  <TX_BYTE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>514</LINE></TX_BYTE>
+  <TX_LAST_BYTE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>520</LINE></TX_LAST_BYTE>
+  <QUERY_SLAVE_RETRY><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>419</LINE></QUERY_SLAVE_RETRY>
+  <POLL_Z2><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>331</LINE></POLL_Z2>
+  <POLL_Z3><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>359</LINE></POLL_Z3>
+  <POLL_Z4><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>387</LINE></POLL_Z4>
+  <POLL_DONE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>415</LINE></POLL_DONE>
+  <QUERY_SLAVE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>429</LINE></QUERY_SLAVE>
+  <QSR_OK><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>426</LINE></QSR_OK>
+  <FLUSH_RX><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>430</LINE></FLUSH_RX>
+  <FLUSH_DONE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>435</LINE></FLUSH_DONE>
+  <RX_FRAME_LOOP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>462</LINE></RX_FRAME_LOOP>
+  <RX_BYTE_TIMEOUT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>498</LINE></RX_BYTE_TIMEOUT>
+  <QS_ERROR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>494</LINE></QS_ERROR>
+  <CALC_MODBUS_CRC16><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>536</LINE></CALC_MODBUS_CRC16>
+  <RXT_W><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>501</LINE></RXT_W>
+  <RXT_OK><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>509</LINE></RXT_OK>
+  <TLB_UDRE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>522</LINE></TLB_UDRE>
+  <TLB_TXC><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>528</LINE></TLB_TXC>
+  <CRC_BYTE_LP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>539</LINE></CRC_BYTE_LP>
+  <CRC_BIT_LP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>543</LINE></CRC_BIT_LP>
+  <CRC_NO_XOR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>551</LINE></CRC_NO_XOR>
+  <LCD_CMD_8BIT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>582</LINE></LCD_CMD_8BIT>
+  <LCD_DATA_8BIT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>593</LINE></LCD_DATA_8BIT>
+  <NO_LCD_CLR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>618</LINE></NO_LCD_CLR>
+  <NORMAL_PAGE_SELECT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>624</LINE></NORMAL_PAGE_SELECT>
+  <RENDER_ESTOP_PAGE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>652</LINE></RENDER_ESTOP_PAGE>
+  <CHK_DETAIL_PAGES><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>630</LINE></CHK_DETAIL_PAGES>
+  <RENDER_PAGE0><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1263</LINE></RENDER_PAGE0>
+  <CHK_PG2><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>634</LINE></CHK_PG2>
+  <LOAD_Z1_DETAIL><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1176</LINE></LOAD_Z1_DETAIL>
+  <CHK_PG3><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>638</LINE></CHK_PG3>
+  <LOAD_Z2_DETAIL><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1197</LINE></LOAD_Z2_DETAIL>
+  <CHK_PG4><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>642</LINE></CHK_PG4>
+  <LOAD_Z3_DETAIL><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1218</LINE></LOAD_Z3_DETAIL>
+  <CHK_PG5><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>646</LINE></CHK_PG5>
+  <LOAD_Z4_DETAIL><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1239</LINE></LOAD_Z4_DETAIL>
+  <RENDER_EFFICIENCY_PAGE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>833</LINE></RENDER_EFFICIENCY_PAGE>
+  <EFF_ADD_Z2><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>845</LINE></EFF_ADD_Z2>
+  <EFF_ADD_Z3><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>854</LINE></EFF_ADD_Z3>
+  <EFF_ADD_Z4><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>863</LINE></EFF_ADD_Z4>
+  <EFF_CLAMP_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>872</LINE></EFF_CLAMP_CURR>
+  <EFF_SAVE_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>880</LINE></EFF_SAVE_CURR>
+  <EFF_I100><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>945</LINE></EFF_I100>
+  <EFF_I10><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>955</LINE></EFF_I10>
+  <EFF_I10_LP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>957</LINE></EFF_I10_LP>
+  <EFF_I_PRT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>963</LINE></EFF_I_PRT>
+  <EFF_P1000><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1038</LINE></EFF_P1000>
+  <EFF_P100_INIT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1048</LINE></EFF_P100_INIT>
+  <EFF_P100><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1050</LINE></EFF_P100>
+  <EFF_P10_INIT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1060</LINE></EFF_P10_INIT>
+  <EFF_P10><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1062</LINE></EFF_P10>
+  <EFF_P_CLAMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1068</LINE></EFF_P_CLAMP>
+  <EFF_P_PRT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1074</LINE></EFF_P_PRT>
+  <EFF_P100_DIG><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1079</LINE></EFF_P100_DIG>
+  <EFF_P100_OUT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1082</LINE></EFF_P100_OUT>
+  <EFF_ZERO_SAV><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1148</LINE></EFF_ZERO_SAV>
+  <EFF_S10_INIT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1150</LINE></EFF_S10_INIT>
+  <EFF_S10_LP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1152</LINE></EFF_S10_LP>
+  <EFF_S_PRT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1158</LINE></EFF_S_PRT>
+  <RENDER_ZONE_DETAIL><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1414</LINE></RENDER_ZONE_DETAIL>
+  <PRINT_ZONE_LABEL><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1364</LINE></PRINT_ZONE_LABEL>
+  <P0_Z1_OFF><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1285</LINE></P0_Z1_OFF>
+  <PRINT_TEMP_16><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2027</LINE></PRINT_TEMP_16>
+  <PRINT_HUM_16><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2075</LINE></PRINT_HUM_16>
+  <P0_ROW2><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1288</LINE></P0_ROW2>
+  <PRINT_OFFLINE_TH><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1384</LINE></PRINT_OFFLINE_TH>
+  <P0_Z2_OFF><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1310</LINE></P0_Z2_OFF>
+  <P0_ROW3><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1313</LINE></P0_ROW3>
+  <P0_Z3_OFF><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1335</LINE></P0_Z3_OFF>
+  <P0_ROW4><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1338</LINE></P0_ROW4>
+  <P0_Z4_OFF><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1360</LINE></P0_Z4_OFF>
+  <P1_ROW2_INVALID><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1482</LINE></P1_ROW2_INVALID>
+  <P1_ROW2_CURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1504</LINE></P1_ROW2_CURR>
+  <P1_CURR_OFF><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1518</LINE></P1_CURR_OFF>
+  <PRINT_CURR_16><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2119</LINE></PRINT_CURR_16>
+  <P1_ROW3><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1530</LINE></P1_ROW3>
+  <P1_DOOR_OPEN><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1561</LINE></P1_DOOR_OPEN>
+  <P1_MODE_LBL><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1575</LINE></P1_MODE_LBL>
+  <P1_MODE_HEAT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1600</LINE></P1_MODE_HEAT>
+  <P1_ROW4><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1610</LINE></P1_ROW4>
+  <P1_CHK_ESTOP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1619</LINE></P1_CHK_ESTOP>
+  <MSG_INITIALIZING><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1637</LINE></MSG_INITIALIZING>
+  <MSG_ESTOP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1680</LINE></MSG_ESTOP>
+  <MSG_DHT_ERR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1723</LINE></MSG_DHT_ERR>
+  <MSG_OVERCURR><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1766</LINE></MSG_OVERCURR>
+  <MSG_HIGH_TEMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1809</LINE></MSG_HIGH_TEMP>
+  <MSG_LOW_TEMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1852</LINE></MSG_LOW_TEMP>
+  <MSG_OPEN_LOAD><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1895</LINE></MSG_OPEN_LOAD>
+  <MSG_DOOR_OPEN><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1938</LINE></MSG_DOOR_OPEN>
+  <MSG_NORMAL><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>1981</LINE></MSG_NORMAL>
+  <PT_POS><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2036</LINE></PT_POS>
+  <PT_100><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2040</LINE></PT_100>
+  <PT_10><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2050</LINE></PT_10>
+  <PT_10_LOOP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2052</LINE></PT_10_LOOP>
+  <PT_DONE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2058</LINE></PT_DONE>
+  <PH_100><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2078</LINE></PH_100>
+  <PH_10><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2088</LINE></PH_10>
+  <PH_DONE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2094</LINE></PH_DONE>
+  <PH_PRINT_2D><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2106</LINE></PH_PRINT_2D>
+  <PC_CLAMP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2124</LINE></PC_CLAMP>
+  <PC_DIV10><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2126</LINE></PC_DIV10>
+  <PC_10_LP><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2128</LINE></PC_10_LP>
+  <PC_PRINT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2134</LINE></PC_PRINT>
+  <UML_NORMAL_LEDS><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2163</LINE></UML_NORMAL_LEDS>
+  <UML_Z1_FLT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2172</LINE></UML_Z1_FLT>
+  <UML_CHK_Z2><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2178</LINE></UML_CHK_Z2>
+  <UML_Z2_FLT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2184</LINE></UML_Z2_FLT>
+  <UML_CHK_Z3><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2190</LINE></UML_CHK_Z3>
+  <UML_Z3_FLT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2196</LINE></UML_Z3_FLT>
+  <UML_CHK_Z4><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2202</LINE></UML_CHK_Z4>
+  <UML_Z4_FLT><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2208</LINE></UML_Z4_FLT>
+  <DM_OUTER><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2221</LINE></DM_OUTER>
+  <DM_DONE><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2231</LINE></DM_DONE>
+  <DM_INNER><FILE>C:\Users\abc\Documents\ATmega32 based Smart Industrial Cold Storage and Preservation System\MPI_CEP_Assembler_Master_IC\MPI_CEP_Assembler_Master_IC\main.asm</FILE><LINE>2226</LINE></DM_INNER>
+ </LABELS>
+</ASSEMBLER_INFO>
